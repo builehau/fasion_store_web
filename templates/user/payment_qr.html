@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thanh toán QR | H-Menswear</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f5f4f1;color:#171717;font:15px/1.55 Arial,sans-serif}
+    header{background:#fff;border-bottom:1px solid #e9e7e2;padding:18px clamp(16px,5vw,64px);display:flex;justify-content:space-between;align-items:center;gap:12px}
+    header a{color:inherit;text-decoration:none}.brand{font-weight:800;letter-spacing:.18em;font-size:14px}.back{font-size:13px}
+    main{width:min(980px,100%);margin:42px auto;padding:0 18px 48px}.title{text-align:center;margin-bottom:24px}.title h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px}.title p{color:#6d6d6d;margin:0}
+    .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:20px;align-items:start}.card{background:#fff;border:1px solid #e8e5df;border-radius:18px;padding:24px;box-shadow:0 10px 30px #17171708}
+    .qr-wrap{text-align:center}.qr-wrap img{display:block;width:min(100%,340px);aspect-ratio:1;object-fit:contain;margin:6px auto 14px;border:1px solid #eee;border-radius:12px;background:white}.amount{font-size:28px;font-weight:800;color:#9a702d;margin:8px 0}.caption{color:#6b6b6b;font-size:13px}.bank-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #eee;font-size:14px}.bank-row:last-of-type{border:0}.bank-row span{color:#777}.bank-row strong{text-align:right;word-break:break-word}.copy{border:0;border-radius:8px;padding:8px 10px;background:#171717;color:white;cursor:pointer;margin-left:8px;font-size:12px}
+    .status{margin-top:18px;padding:14px;border-radius:10px;background:#fff8e8;color:#805d22;font-weight:700}.status.paid{background:#eaf7ef;color:#176c3c}.steps{margin:16px 0 0;padding-left:20px;color:#5d5d5d;font-size:13px}.note{background:#f6f4ef;border-radius:10px;padding:14px;margin-top:18px;font-size:13px}.total{display:flex;justify-content:space-between;font-weight:800;font-size:17px;padding-top:16px;margin-top:4px;border-top:1px solid #ddd}.cta{display:inline-flex;align-items:center;justify-content:center;margin-top:16px;background:#171717;color:#fff;text-decoration:none;border-radius:9px;padding:12px 18px;font-weight:700}
+    @media(max-width:760px){main{margin:26px auto}.layout{grid-template-columns:1fr}.card{padding:19px}.qr-wrap img{width:min(82vw,330px)}.title p{font-size:13px}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="/home">H-MENSWEAR</a><a class="back" href="/profile"><i class="fa-solid fa-arrow-left"></i> Hồ sơ đơn hàng</a></header>
+  <main>
+    <div class="title"><h1>{% if purpose == 'deposit' %}Chuyển khoản đặt cọc COD{% else %}Thanh toán đơn hàng{% endif %}</h1>
+      <p>Đơn <strong>{{ invoice.ma_hd }}</strong> · Mã chuyển khoản cần giữ nguyên để hệ thống nhận diện</p></div>
+    <div class="layout">
+      <section class="card qr-wrap">
+        <h2 style="font-size:17px;margin:0">Quét QR bằng ứng dụng ngân hàng</h2>
+        <img src="{{ qr_url }}" alt="Mã QR chuyển khoản đơn {{ invoice.ma_hd }}">
+        <div class="amount">{{ "{:,.0f}".format(amount) }}đ</div>
+        <p class="caption">Chuyển đúng số tiền và giữ nguyên nội dung bên dưới.</p>
+        {% if not sepay_configured %}<div class="status" style="background:#fff0ed;color:#8a321f">Webhook xác nhận hiện chưa được kích hoạt. Không chuyển tiền cho tới khi cửa hàng bật kết nối ngân hàng.</div>{% endif %}
+        <div class="status" id="paymentStatus" role="status" aria-live="polite">Đang chờ ngân hàng xác nhận giao dịch…</div>
+        {% if purpose == 'deposit' %}
+        <div class="note"><strong>Đặt cọc COD:</strong> 35.000đ sẽ được trừ vào đơn hàng. Bạn thanh toán phần còn lại <strong id="remainingAmount">{{ "{:,.0f}".format(remaining) }}đ</strong> cho đơn vị giao hàng khi nhận.</div>
+        {% endif %}
+        <ol class="steps"><li>Mở ứng dụng ngân hàng và quét QR.</li><li>Kiểm tra số tiền và nội dung chuyển khoản.</li><li>Đơn chỉ được xác nhận khi ngân hàng báo tiền vào và hệ thống nhận webhook.</li></ol>
+      </section>
+      <section class="card">
+        <h2 style="font-size:18px;margin:0 0 12px">Thông tin nhận tiền</h2>
+        <div class="bank-row"><span>Ngân hàng</span><strong>Techcombank</strong></div>
+        <div class="bank-row"><span>Số tài khoản</span><strong>{{ bank_account }} <button class="copy" onclick="copyText('{{ bank_account }}')">Sao chép</button></strong></div>
+        {% if account_name %}<div class="bank-row"><span>Chủ tài khoản</span><strong>{{ account_name }}</strong></div>{% endif %}
+        <div class="bank-row"><span>Nội dung chuyển khoản</span><strong>{{ attempt.gateway_ref }} <button class="copy" onclick="copyText('{{ attempt.gateway_ref }}')">Sao chép</button></strong></div>
+        <div class="total"><span>Tổng đơn</span><span>{{ "{:,.0f}".format(invoice.tong_tien) }}đ</span></div>
+        {% if purpose == 'deposit' %}<p class="caption" style="margin:9px 0 0">Cọc {{ "{:,.0f}".format(amount) }}đ trước · Thu COD {{ "{:,.0f}".format(remaining) }}đ</p>
+        {% else %}<p class="caption" style="margin:9px 0 0">Đơn hàng được xác nhận sau khi webhook ghi nhận đủ {{ "{:,.0f}".format(amount) }}đ.</p>{% endif %}
+        <div class="note">Giao dự kiến: <strong>{{ invoice.shipping_eta_min }}–{{ invoice.shipping_eta_max }} ngày</strong> sau khi xác nhận đơn, khu vực {{ invoice.shipping_region }}.</div>
+        <a class="cta" href="/profile">Theo dõi đơn hàng</a>
+      </section>
+    </div>
+  </main>
+  <script>
+    const invoiceId = {{ invoice.id|tojson }};
+    const isDeposit = {{ (purpose == 'deposit')|tojson }};
+    let finished = false;
+    async function pollPayment() {
+      if (finished) return;
+      try {
+        const response = await fetch(`/api/payment/status/${invoiceId}`, {credentials:'same-origin'});
+        const result = await response.json();
+        const status = document.getElementById('paymentStatus');
+        if (result.status === 'success') {
+          if ((isDeposit && result.deposit_paid >= result.deposit_amount) || (!isDeposit && result.payment_status === 'Đã thanh toán')) {
+            finished = true;
+            status.classList.add('paid');
+            status.textContent = isDeposit ? 'Đã nhận tiền cọc · Đơn hàng đã được xác nhận.' : 'Đã nhận đủ tiền · Đơn hàng đã được xác nhận.';
+            if (isDeposit) document.getElementById('remainingAmount').textContent = Number(result.remaining_cod).toLocaleString('vi-VN') + 'đ';
+          } else if (result.order_status === 'Đã hủy') {
+            finished = true;
+            status.textContent = 'Đơn đã hủy. Nếu bạn đã chuyển tiền, cửa hàng sẽ cần đối soát giao dịch.';
+          }
+        }
+      } catch (error) { /* Retry quietly while the customer is on this page. */ }
+      if (!finished) window.setTimeout(pollPayment, 3000);
+    }
+    function copyText(value) { navigator.clipboard?.writeText(value).then(()=>alert('Đã sao chép.')).catch(()=>{}); }
+    pollPayment();
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<style>
+    #stylist-widget, #stylist-widget * { box-sizing:border-box; font-family:Montserrat,Arial,sans-serif; }
+    #stylist-widget { position:fixed; right:18px; bottom:18px; z-index:1500; color:#171717; }
+    #stylist-toggle { border:0; border-radius:999px; padding:13px 18px; color:#fff; background:#171717; box-shadow:0 8px 28px #0003; cursor:pointer; font-weight:700; }
+    #stylist-toggle:hover { background:#b78a42; }
+    #stylist-panel { display:none; position:absolute; right:0; bottom:62px; width:min(390px,calc(100vw - 28px)); height:min(590px,calc(100dvh - 110px)); background:#fff; border:1px solid #e5e7eb; border-radius:16px; box-shadow:0 18px 60px #0003; overflow:hidden; flex-direction:column; }
+    #stylist-panel.open { display:flex; }
+    .stylist-head { background:#171717; color:#fff; padding:15px 16px; display:flex; justify-content:space-between; align-items:center; }
+    .stylist-head strong { font-size:13px; letter-spacing:.03em; }
+    .stylist-head small { display:block; color:#d5d5d5; font-size:10px; margin-top:4px; }
+    #stylist-close { border:0; color:#fff; background:transparent; font-size:22px; cursor:pointer; }
+    #stylist-messages { padding:14px; overflow-y:auto; flex:1; background:#fafafa; }
+    .stylist-bubble { background:#fff; border:1px solid #e8e8e8; border-radius:12px; padding:10px 12px; margin-bottom:10px; font-size:12px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
+    .stylist-bubble.user { color:#fff; background:#171717; border-color:#171717; margin-left:36px; }
+    .stylist-products { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 12px; }
+    .stylist-product { text-decoration:none; border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; background:#fff; color:#171717; font-size:10px; }
+    .stylist-product img { width:100%; height:105px; object-fit:cover; display:block; background:#f1f1f1; }
+    .stylist-product div { padding:8px; }
+    .stylist-product strong { display:block; line-height:1.4; margin-bottom:5px; }
+    .stylist-product em { display:block; color:#b78a42; font-style:normal; font-weight:700; }
+    .stylist-size { color:#697386; margin-top:4px; }
+    .stylist-form { border-top:1px solid #e5e7eb; padding:11px; background:#fff; }
+    .stylist-form input { width:100%; min-width:0; padding:10px; border:1px solid #d7dbe0; border-radius:8px; font-size:12px; margin-bottom:7px; }
+    .stylist-measures { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .stylist-form button { width:100%; padding:10px; border:0; border-radius:8px; background:#b78a42; color:#fff; font-weight:700; cursor:pointer; }
+    .stylist-form button:disabled { opacity:.55; cursor:wait; }
+    @media(max-width:480px) {
+        #stylist-widget { right:12px; bottom:12px; }
+        #stylist-toggle { padding:12px 15px; font-size:12px; }
+        #stylist-panel { right:-4px; bottom:58px; height:min(70dvh,580px); }
+    }
+</style>
+<div id="stylist-widget" data-product-id="{{ product.id if product is defined else '' }}">
+    <section id="stylist-panel" aria-label="Tư vấn trang phục" aria-hidden="true">
+        <header class="stylist-head">
+            <div><strong>TRỢ LÝ PHỐI ĐỒ</strong><small>Gợi ý theo nhu cầu và hàng đang còn</small></div>
+            <button id="stylist-close" type="button" aria-label="Đóng tư vấn">×</button>
+        </header>
+        <div id="stylist-messages" aria-live="polite">
+            <div class="stylist-bubble">Bạn đang tìm đồ cho dịp nào? Có thể ghi món đồ, ngân sách, chiều cao và cân nặng, ví dụ: “áo sơ mi đi làm dưới 700k, cao 175cm nặng 70kg”.</div>
+        </div>
+        <form class="stylist-form" id="stylist-form">
+            <input id="stylist-message" type="text" maxlength="500" autocomplete="off" placeholder="Mình muốn tìm áo sơ mi..." aria-label="Nhu cầu trang phục">
+            <div class="stylist-measures">
+                <input id="stylist-height" type="number" min="130" max="220" placeholder="Chiều cao (cm)" aria-label="Chiều cao cm">
+                <input id="stylist-weight" type="number" min="35" max="180" placeholder="Cân nặng (kg)" aria-label="Cân nặng kg">
+            </div>
+            <button id="stylist-send" type="submit">GỬI YÊU CẦU</button>
+        </form>
+    </section>
+    <button id="stylist-toggle" type="button" aria-expanded="false">✦ Tư vấn trang phục</button>
+</div>
+<script>
+(() => {
+    const root = document.getElementById('stylist-widget');
+    if (!root) return;
+    const panel = document.getElementById('stylist-panel');
+    const toggle = document.getElementById('stylist-toggle');
+    const close = document.getElementById('stylist-close');
+    const form = document.getElementById('stylist-form');
+    const message = document.getElementById('stylist-message');
+    const log = document.getElementById('stylist-messages');
+    const send = document.getElementById('stylist-send');
+    const productId = root.dataset.productId;
+    const openPanel = (open) => {
+        panel.classList.toggle('open', open);
+        panel.setAttribute('aria-hidden', String(!open));
+        toggle.setAttribute('aria-expanded', String(open));
+        if (open) message.focus();
+    };
+    const bubble = (text, kind='') => {
+        const node = document.createElement('div');
+        node.className = 'stylist-bubble' + (kind ? ' ' + kind : '');
+        node.textContent = text;
+        log.appendChild(node);
+        log.scrollTop = log.scrollHeight;
+    };
+    const renderProducts = (products) => {
+        if (!products || !products.length) return;
+        const grid = document.createElement('div');
+        grid.className = 'stylist-products';
+        products.forEach((product) => {
+            const link = document.createElement('a');
+            link.className = 'stylist-product';
+            link.href = '/product/' + encodeURIComponent(product.id);
+            const image = document.createElement('img');
+            image.loading = 'lazy';
+            const imageUrl = String(product.hinh_anh || '');
+            if (imageUrl.startsWith('https://') || imageUrl.startsWith('http://') || imageUrl.startsWith('/static/')) image.src = imageUrl;
+            image.alt = String(product.ten_sp || 'Sản phẩm');
+            const info = document.createElement('div');
+            const name = document.createElement('strong');
+            name.textContent = String(product.ten_sp || 'Sản phẩm');
+            const price = document.createElement('em');
+            price.textContent = Number(product.gia_ban || 0).toLocaleString('vi-VN') + 'đ';
+            info.append(name, price);
+            if (product.available_sizes && product.available_sizes.length) {
+                const sizes = document.createElement('small');
+                sizes.className = 'stylist-size';
+                const labels = product.available_sizes.map((item) => item.size + ':' + item.so_luong).join(' · ');
+                sizes.textContent = (product.size_hint ? 'Gợi ý ' + product.size_hint + ' · ' : '') + 'Còn ' + labels;
+                info.appendChild(sizes);
+            }
+            link.append(image, info);
+            grid.appendChild(link);
+        });
+        log.appendChild(grid);
+        log.scrollTop = log.scrollHeight;
+    };
+    toggle.addEventListener('click', () => openPanel(!panel.classList.contains('open')));
+    close.addEventListener('click', () => openPanel(false));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') openPanel(false); });
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const text = message.value.trim();
+        const height = document.getElementById('stylist-height').value;
+        const weight = document.getElementById('stylist-weight').value;
+        if (!text && !(height && weight)) { message.focus(); return; }
+        if (text) bubble(text, 'user');
+        message.value = '';
+        send.disabled = true;
+        send.textContent = 'ĐANG TÌM MẪU...';
+        try {
+            const response = await fetch('/api/stylist/chat', {
+                method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({message:text, height_cm:height, weight_kg:weight, product_id:productId || null})
+            });
+            const data = await response.json();
+            if (!response.ok || data.status !== 'success') throw new Error(data.message || 'Chưa thể lấy gợi ý.');
+            bubble(data.reply || 'Mình đã tìm được một số gợi ý.');
+            renderProducts(data.products);
+        } catch (error) {
+            bubble(error.message || 'Không kết nối được tới trợ lý lúc này.');
+        } finally {
+            send.disabled = false;
+            send.textContent = 'GỬI YÊU CẦU';
+            log.scrollTop = log.scrollHeight;
+        }
+    });
+})();
+</script>

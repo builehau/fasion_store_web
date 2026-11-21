@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nhu cầu & tồn kho | H-Menswear</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --ink:#171717; --gold:#b78a42; --bg:#f4f5f7; --card:#fff; --muted:#697386; --line:#e5e7eb; --green:#13795b; --red:#b42318; }
+        * { box-sizing:border-box; }
+        body { margin:0; font:14px/1.5 Montserrat,Arial,sans-serif; color:var(--ink); background:var(--bg); }
+        header { background:var(--ink); color:white; padding:18px clamp(16px,4vw,48px); display:flex; align-items:center; justify-content:space-between; gap:16px; }
+        header strong { letter-spacing:.08em; color:#e6c17a; }
+        nav { display:flex; flex-wrap:wrap; gap:16px; }
+        nav a { color:#fff; text-decoration:none; font-size:12px; }
+        main { width:min(1320px,100%); margin:0 auto; padding:28px clamp(14px,3vw,36px) 48px; }
+        .intro { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:22px; }
+        h1 { margin:0 0 6px; font-size:clamp(23px,3vw,32px); }
+        .intro p, .subtle { color:var(--muted); margin:0; }
+        .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:20px 0; }
+        .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; box-shadow:0 4px 18px #11111108; }
+        .grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .metric { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; position:relative;overflow:hidden;min-height:112px }
+        .metric strong { display:block; color:var(--ink); font-size:30px; margin-top:7px;letter-spacing:-.04em }
+        .metric small {display:block;margin-top:5px;color:#8c929d;font-size:10px;text-transform:none;letter-spacing:0;font-weight:500}
+        .metric .metric-icon {position:absolute;right:16px;top:16px;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#f2f2f2;color:#555}
+        .metric.restock .metric-icon {background:#e8f5ef;color:var(--green)}.metric.reduce .metric-icon {background:#fef0ef;color:var(--red)}.metric.active-demand .metric-icon {background:#fff5dd;color:#9d6d12}
+        .sections { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(250px,.8fr); gap:16px; align-items:start; }
+        h2 { font-size:17px; margin:0 0 12px; }
+        .table-wrap { overflow-x:auto; }
+        table { border-collapse:collapse; width:100%; min-width:800px; }
+        th,td { padding:12px 10px; text-align:left; border-bottom:1px solid var(--line); vertical-align:middle; }
+        th { color:var(--muted); text-transform:uppercase; font-size:10px; letter-spacing:.05em; }
+        td { font-size:12px; }
+        .product { display:flex; gap:10px; align-items:center; min-width:180px; }
+        .product img { width:44px; height:54px; object-fit:cover; border-radius:6px; background:#eee; }
+        .badge { display:inline-block; padding:5px 8px; border-radius:99px; background:#f0f1f3; color:#475467; font-size:10px; font-weight:700; }
+        .badge.restock { color:var(--green); background:#e8f5ef; }
+        .badge.reduce { color:var(--red); background:#fef0ef; }
+        .searches { display:flex; flex-direction:column; gap:9px; padding:0; list-style:none; }
+        .searches li { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+        .searches li span {text-transform:capitalize}.searches li strong {color:#976c24}
+        .filter-strip {display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 10px}
+        .filter-strip button {border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 12px;color:#596170;font:600 10px Montserrat,Arial,sans-serif;cursor:pointer;transition:.18s}
+        .filter-strip button:hover,.filter-strip button.active {background:#171717;color:white;border-color:#171717}
+        .score-number {font-weight:800;font-size:13px;color:#333;white-space:nowrap}
+        .score-track {height:5px;background:#eef0f2;border-radius:8px;overflow:hidden;margin-top:7px;min-width:70px}
+        .score-track span {display:block;height:100%;background:linear-gradient(90deg,#d8b56e,#9f742d);border-radius:8px}
+        .signal-label {display:block;color:#949aa5;font-size:9px;margin-top:4px}
+        .empty { color:var(--muted); padding:18px 0; }
+        @media (max-width:900px) { .grid {grid-template-columns:repeat(2,minmax(0,1fr))} }
+        @media (max-width:800px) { .sections { grid-template-columns:1fr; } }
+        @media (max-width:560px) {
+            header { align-items:flex-start; flex-direction:column; }
+            nav { gap:10px 14px; }
+            .intro { align-items:flex-start; flex-direction:column; }
+            .grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:9px }
+            .card { padding:15px; }
+            .metric {min-height:100px;padding:12px}.metric strong{font-size:23px}.metric .metric-icon{right:10px;top:10px;width:30px;height:30px}
+        }
+    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+</head>
+<body class="admin-page">
+    <header>
+        <strong>H-MENSWEAR · QUẢN TRỊ</strong>
+        <nav aria-label="Quản trị">
+            <a href="/admin/dashboard">Tổng quan</a>
+            <a href="/admin/reports">Vận hành</a>
+            <a href="/admin/demand">Nhu cầu & tồn kho</a>
+            <a href="/admin/products">Sản phẩm</a>
+            <a href="/logout">Đăng xuất</a>
+        </nav>
+    </header>
+    <main>
+        <div class="intro">
+            <div>
+                <h1>Nhu cầu khách hàng & tồn kho</h1>
+                <p>Tín hiệu từ lượt xem, tìm kiếm, yêu thích và đơn đã thanh toán trong 30 ngày gần nhất.</p>
+            </div>
+            <span class="subtle">Gợi ý hỗ trợ quyết định nhập hàng</span>
+        </div>
+
+        <section class="grid" aria-label="Tóm tắt">
+            <div class="card metric restock"><span class="metric-icon"><i class="fa-solid fa-arrow-trend-up"></i></span>Sản phẩm nên cân nhắc nhập<strong>{{ restock }}</strong><small>Nhu cầu cao so với tồn kho</small></div>
+            <div class="card metric reduce"><span class="metric-icon"><i class="fa-solid fa-box-open"></i></span>Sản phẩm nên đẩy tồn<strong>{{ reduce }}</strong><small>Tồn cao, tín hiệu quan tâm thấp</small></div>
+            <div class="card metric active-demand"><span class="metric-icon"><i class="fa-solid fa-magnifying-glass-chart"></i></span>Từ khóa có nhu cầu<strong>{{ top_searches|length }}</strong><small>Nhóm tìm kiếm trong 30 ngày</small></div>
+            <div class="card metric"><span class="metric-icon"><i class="fa-solid fa-chart-simple"></i></span>Tín hiệu đã ghi nhận<strong>{{ signals.total }}</strong><small>{{ signals.views }} xem · {{ signals.searches }} tìm · {{ signals.favorites }} thích · {{ signals.sold }} bán</small></div>
+        </section>
+
+        <section class="sections">
+            <div class="card">
+                <h2>Tín hiệu theo sản phẩm</h2>
+                <p class="subtle" style="margin-bottom:14px">Điểm nhu cầu là chỉ số xếp hạng nội bộ, không phải dự báo chắc chắn.</p>
+                <div class="filter-strip" role="group" aria-label="Lọc gợi ý nhập hàng">
+                    <button type="button" class="active" data-filter="all">Tất cả</button><button type="button" data-filter="2">Cân nhắc nhập</button><button type="button" data-filter="1">Đẩy tồn</button><button type="button" data-filter="0">Theo dõi / thiếu dữ liệu</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Sản phẩm</th><th>Tìm kiếm</th><th>Lượt xem</th><th>Yêu thích</th><th>Đã bán</th><th>Tồn</th><th>Điểm quan tâm</th><th>Gợi ý</th></tr></thead>
+                        <tbody>
+                        {% for item in insights %}
+                            <tr class="demand-row" data-priority="{{ item.priority }}">
+                                <td><div class="product"><img src="{{ item.hinh_anh or '' }}" alt="" onerror="this.src='https://images.pexels.com/photos/5746100/pexels-photo-5746100.jpeg?auto=compress&cs=tinysrgb&w=300'"><div><strong>{{ item.ten_sp }}</strong><div class="subtle">{{ item.ten_loai or 'Chưa phân loại' }} · {{ item.ten_nsx or 'Không rõ hãng' }}</div></div></div></td>
+                                <td>{{ item.searches }}</td><td>{{ item.views }}</td><td>{{ item.favorites }}</td><td>{{ item.sold }}</td><td>{{ item.stock }}</td>
+                                <td><span class="score-number">{{ item.demand_score }}</span><div class="score-track"><span style="width:{{ item.demand_percent }}%"></span></div><small class="signal-label">điểm xếp hạng / 30 ngày</small></td>
+                                <td><span class="badge {% if item.priority == 2 %}restock{% elif item.priority == 1 %}reduce{% endif %}" title="{{ item.reason }}">{{ item.recommendation }}</span><div class="subtle" style="margin-top:5px">{{ item.reason }}</div></td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="8" class="empty">Chưa có sản phẩm đang bán để phân tích.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <aside class="card">
+                <h2>Từ khóa tìm kiếm phổ biến</h2>
+                {% if top_searches %}
+                <ol class="searches">
+                    {% for term in top_searches %}
+                    <li><span>{{ term.search_term }}</span><strong>{{ term.count }}</strong></li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p class="empty">Chưa ghi nhận lượt tìm kiếm trong 30 ngày.</p>
+                {% endif %}
+            </aside>
+        </section>
+    </main>
+    <script>
+        document.querySelectorAll('.filter-strip button').forEach(button => button.addEventListener('click', () => {
+            document.querySelectorAll('.filter-strip button').forEach(item => item.classList.remove('active'));
+            button.classList.add('active');
+            const selected = button.dataset.filter;
+            document.querySelectorAll('.demand-row').forEach(row => {
+                row.hidden = selected !== 'all' && row.dataset.priority !== selected;
+            });
+        }));
+    </script>
+</body>
+</html>
